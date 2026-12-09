@@ -26,7 +26,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env (see .env.example)}
     ports:
       # Bound to localhost only: the app has no login, so it must not be reachable from the network.
-      - "127.0.0.1:${PORT:-3000}:${PORT:-3000}"
+      - '127.0.0.1:${PORT:-3000}:${PORT:-3000}'
     healthcheck:
       test:
         - CMD
@@ -50,7 +50,7 @@ services:
     container_name: familytree-db
     restart: unless-stopped
     # Not published to the host: only the web service can reach the database.
-    command: ["postgres", "-c", "port=${DB_PORT:-5432}"]
+    command: ['postgres', '-c', 'port=${DB_PORT:-5432}']
     environment:
       POSTGRES_DB: ${DB_NAME:-familytree}
       POSTGRES_USER: ${DB_USER:-familytree_user}
@@ -58,7 +58,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -p ${DB_PORT:-5432} -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ['CMD-SHELL', 'pg_isready -p ${DB_PORT:-5432} -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
       interval: 5s
       timeout: 5s
       retries: 12

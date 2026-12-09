@@ -25,8 +25,8 @@ services:
       DB_USER: ${DB_USER:-familytree_user}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env (see .env.example)}
     ports:
-      - "127.0.0.1:${PORT:-3000}:${PORT:-3000}" # REST API
-      - "127.0.0.1:5173:5173" # React app (Vite dev server, proxies /api to the API)
+      - '127.0.0.1:${PORT:-3000}:${PORT:-3000}' # REST API
+      - '127.0.0.1:5173:5173' # React app (Vite dev server, proxies /api to the API)
     volumes:
       - .:/app
       # Keep the dependencies installed in the image instead of the host's node_modules.
@@ -38,17 +38,17 @@ services:
   postgres:
     image: postgres:17-alpine
     container_name: familytree-db-dev
-    command: ["postgres", "-c", "port=${DB_PORT:-5432}"]
+    command: ['postgres', '-c', 'port=${DB_PORT:-5432}']
     environment:
       POSTGRES_DB: ${DB_NAME:-familytree}
       POSTGRES_USER: ${DB_USER:-familytree_user}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env (see .env.example)}
     ports:
-      - "127.0.0.1:${DB_PORT:-5432}:${DB_PORT:-5432}"
+      - '127.0.0.1:${DB_PORT:-5432}:${DB_PORT:-5432}'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -p ${DB_PORT:-5432} -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ['CMD-SHELL', 'pg_isready -p ${DB_PORT:-5432} -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
       interval: 5s
       timeout: 5s
       retries: 12

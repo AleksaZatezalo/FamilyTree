@@ -11,9 +11,10 @@ FROM node:${NODE_VERSION}-bookworm-slim AS base
 RUN apt-get update \
     && apt-get install -y --no-install-recommends openssl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
-# No usage pings or update checks from the Prisma CLI.
+# No usage pings or update checks from the Prisma CLI or npm.
 ENV CHECKPOINT_DISABLE=1 \
-    PRISMA_HIDE_UPDATE_MESSAGE=1
+    PRISMA_HIDE_UPDATE_MESSAGE=1 \
+    NPM_CONFIG_UPDATE_NOTIFIER=false
 WORKDIR /app
 RUN chown node:node /app
 USER node
@@ -29,7 +30,6 @@ RUN npm ci
 
 FROM deps AS dev
 ENV NODE_ENV=development
-EXPOSE 3000 5173
 CMD ["npm", "run", "dev"]
 
 # Compile the server and the client.
@@ -61,6 +61,5 @@ COPY --from=build --chown=node:node /app/server/src/databaseUrl.ts ./server/src/
 COPY --from=build --chown=node:node /app/client/dist ./client/dist
 COPY --chown=node:node docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 WORKDIR /app/server
-EXPOSE 3000
 ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["node", "dist/index.js"]
