@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  UNKNOWN
+}
+
+enum RelationshipType {
+  PARENT_CHILD
+  PARTNERSHIP
+}
+
+enum ParentalType {
+  BIOLOGICAL
+  ADOPTIVE
+  STEP
+  FOSTER
+}
+
+enum PartnerStatus {
+  MARRIED
+  PARTNERED
+  DIVORCED
+  SEPARATED
+}
+
+model Family {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @db.VarChar(200)
+  description String?  @db.VarChar(2000)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  members       Member[]
+  relationships Relationship[]
+
+  @@map("families")
+}
+
+model Member {
+  id            String    @id @default(uuid()) @db.Uuid
+  familyId      String    @map("family_id") @db.Uuid
+  firstName     String    @map("first_name") @db.VarChar(100)
+  lastName      String?   @map("last_name") @db.VarChar(100)
+  maidenName    String?   @map("maiden_name") @db.VarChar(100)
+  gender        Gender    @default(UNKNOWN)
+  birthDate     DateTime? @map("birth_date") @db.Date
+  birthPlace    String?   @map("birth_place") @db.VarChar(200)
+  deathDate     DateTime? @map("death_date") @db.Date
+  deathPlace    String?   @map("death_place") @db.VarChar(200)
+  isLiving      Boolean   @default(true) @map("is_living")
+  notes         String?   @db.VarChar(5000)
+  isFounder     Boolean   @default(false) @map("is_founder")
+  isPlaceholder Boolean   @default(false) @map("is_placeholder")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  family          Family         @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  relationshipsFrom Relationship[] @relation("RelationshipFrom")
+  relationshipsTo   Relationship[] @relation("RelationshipTo")
+
+  @@index([familyId])
+  @@index([familyId, lastName, firstName])
+  @@map("members")
+}
+
+// PARENT_CHILD: fromId is the parent, toId the child.
+// PARTNERSHIP:  unordered pair, always stored with fromId < toId (enforced by a CHECK constraint).
+model Relationship {
+  id            String           @id @default(uuid()) @db.Uuid
+  familyId      String           @map("family_id") @db.Uuid
+  type          RelationshipType
+  fromId        String           @map("from_id") @db.Uuid
+  toId          String           @map("to_id") @db.Uuid
+  parentalType  ParentalType?    @map("parental_type")
+  partnerStatus PartnerStatus?   @map("partner_status")
+  startDate     DateTime?        @map("start_date") @db.Date
+  endDate       DateTime?        @map("end_date") @db.Date
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  from   Member @relation("RelationshipFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to     Member @relation("RelationshipTo", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@unique([type, fromId, toId])
+  @@index([familyId])
+  @@index([fromId])
+  @@index([toId])
+  @@map("relationships")
+}
