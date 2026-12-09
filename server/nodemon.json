@@ -1,0 +1,7 @@
+{
+  "watch": ["src", "../shared/src"],
+  "ext": "ts,json",
+  "ignore": ["src/generated", "src/**/*.test.ts"],
+  "exec": "tsx src/index.ts",
+  "delay": 300
+}
