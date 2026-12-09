@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  FamilyGraph,
-  type GraphMemberInput,
-  type GraphRelationshipInput,
-} from './graph';
+import { FamilyGraph, type GraphMemberInput, type GraphRelationshipInput } from './graph';
 
 let counter = 0;
 const member = (id: string, extra: Partial<GraphMemberInput> = {}): GraphMemberInput => ({
@@ -114,10 +110,7 @@ describe('FamilyGraph.generations', () => {
 });
 
 describe('FamilyGraph cycle detection', () => {
-  const graph = build(
-    ['gp', 'p', 'c'],
-    [parent('gp', 'p'), parent('p', 'c')],
-  );
+  const graph = build(['gp', 'p', 'c'], [parent('gp', 'p'), parent('p', 'c')]);
 
   it('detects direct and indirect ancestors', () => {
     expect(graph.isAncestorOf('gp', 'c')).toBe(true);
@@ -147,10 +140,12 @@ describe('FamilyGraph.siblingsOf', () => {
   );
 
   it('separates full siblings from half siblings', () => {
-    expect(graph.siblingsOf('me')).toEqual([
-      { id: 'full', half: false },
-      { id: 'half', half: true },
-    ].sort((a, b) => (a.id < b.id ? -1 : 1)));
+    expect(graph.siblingsOf('me')).toEqual(
+      [
+        { id: 'full', half: false },
+        { id: 'half', half: true },
+      ].sort((a, b) => (a.id < b.id ? -1 : 1)),
+    );
   });
 
   it('does not treat step-parents as a source of siblings', () => {

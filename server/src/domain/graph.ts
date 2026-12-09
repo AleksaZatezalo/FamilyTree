@@ -186,7 +186,9 @@ export class FamilyGraph {
     }
     return [...candidates].sort(compareIds).map((siblingId) => {
       const theirs = this.kinParents.get(siblingId) ?? [];
-      const half = !(own.length === theirs.length && own.every((parent) => theirs.includes(parent)));
+      const half = !(
+        own.length === theirs.length && own.every((parent) => theirs.includes(parent))
+      );
       return { id: siblingId, half };
     });
   }

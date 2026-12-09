@@ -26,5 +26,8 @@ export function initials(member: Pick<Member, 'firstName' | 'lastName'>): string
 
 /** Lower-case and strip diacritics so "José" matches "jose". */
 export function normalizeSearchText(value: string): string {
-  return value.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase();
+  return value
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
+    .toLowerCase();
 }
