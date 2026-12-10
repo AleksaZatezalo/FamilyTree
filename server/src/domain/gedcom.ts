@@ -88,14 +88,15 @@ class GedcomWriter {
   event(
     level: number,
     tag: string,
-    details: { date?: string | null; place?: string | null; flag?: boolean },
+    details: { date?: string | null; year?: number | null; place?: string | null; flag?: boolean },
   ) {
-    if (!details.date && !details.place) {
+    if (!details.date && !details.year && !details.place) {
       this.record(level, tag, details.flag ? 'Y' : undefined);
       return;
     }
     this.record(level, tag);
     if (details.date) this.record(level + 1, 'DATE', formatGedcomDate(details.date));
+    else if (details.year) this.record(level + 1, 'DATE', String(details.year));
     if (details.place) this.text(level + 1, 'PLAC', details.place);
   }
 }
@@ -218,11 +219,20 @@ export function toGedcom(input: GedcomInput): string {
       out.record(2, 'SURN', namePart(member.maidenName));
     }
     out.record(1, 'SEX', member.gender === 'MALE' ? 'M' : member.gender === 'FEMALE' ? 'F' : 'U');
-    if (member.birthDate || member.birthPlace) {
-      out.event(1, 'BIRT', { date: member.birthDate, place: member.birthPlace });
+    if (member.birthDate || member.birthYear || member.birthPlace) {
+      out.event(1, 'BIRT', {
+        date: member.birthDate,
+        year: member.birthYear,
+        place: member.birthPlace,
+      });
     }
-    if (!member.isLiving || member.deathDate || member.deathPlace) {
-      out.event(1, 'DEAT', { date: member.deathDate, place: member.deathPlace, flag: true });
+    if (!member.isLiving || member.deathDate || member.deathYear || member.deathPlace) {
+      out.event(1, 'DEAT', {
+        date: member.deathDate,
+        year: member.deathYear,
+        place: member.deathPlace,
+        flag: true,
+      });
     }
     for (const link of childOf.get(member.id) ?? []) {
       out.record(1, 'FAMC', link.familyId);

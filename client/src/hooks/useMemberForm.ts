@@ -16,7 +16,14 @@ export function useMemberForm(initial: MemberFormValues = EMPTY_MEMBER_FORM) {
     setErrors((current) => {
       const next = { ...current };
       for (const key of Object.keys(patch) as (keyof MemberFormValues)[]) delete next[key];
-      if ('isLiving' in patch) delete next.deathDate;
+      if ('isLiving' in patch || 'deathYearOnly' in patch) {
+        delete next.deathDate;
+        delete next.deathYear;
+      }
+      if ('birthYearOnly' in patch) {
+        delete next.birthDate;
+        delete next.birthYear;
+      }
       return next;
     });
   };

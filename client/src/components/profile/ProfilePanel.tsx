@@ -5,7 +5,7 @@ import type { FamilyMember, MemberProfile, Relationship } from '@familytree/shar
 import { ApiError, errorMessage } from '../../api/client';
 import { useDeleteMember, useMemberProfile } from '../../api/members';
 import { useDeleteRelationship } from '../../api/relationships';
-import { formatDate } from '../../lib/dates';
+import { formatDateOrYear } from '../../lib/dates';
 import { GENDER_LABELS } from '../../lib/labels';
 import { MemberFormDialog } from '../MemberFormDialog';
 import { Button } from '../ui/Button';
@@ -38,8 +38,8 @@ type PanelDialog =
       other: FamilyMember;
     };
 
-function placeLine(date: string | null, place: string | null): string {
-  return [formatDate(date), place].filter(Boolean).join(' · ');
+function placeLine(date: string | null, year: number | null, place: string | null): string {
+  return [formatDateOrYear(date, year), place].filter(Boolean).join(' · ');
 }
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {
@@ -52,8 +52,8 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function Details({ member }: { member: FamilyMember }) {
-  const born = placeLine(member.birthDate, member.birthPlace);
-  const died = placeLine(member.deathDate, member.deathPlace);
+  const born = placeLine(member.birthDate, member.birthYear, member.birthPlace);
+  const died = placeLine(member.deathDate, member.deathYear, member.deathPlace);
   return (
     <dl className="grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-2 text-sm">
       <Detail label="Gender">{GENDER_LABELS[member.gender]}</Detail>

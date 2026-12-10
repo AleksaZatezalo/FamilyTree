@@ -12,8 +12,8 @@ const detailText = (member: FamilyMember) =>
       member.birthPlace,
       member.deathPlace,
       member.notes,
-      member.birthDate?.slice(0, 4),
-      member.deathDate?.slice(0, 4),
+      member.birthDate?.slice(0, 4) ?? member.birthYear,
+      member.deathDate?.slice(0, 4) ?? member.deathYear,
     ]
       .filter(Boolean)
       .join(' '),

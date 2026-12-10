@@ -172,6 +172,23 @@ describe('layoutTree', () => {
     expect(centre(card(layout, 'gina'))).toBeLessThan(centre(card(layout, 'hugo')));
   });
 
+  it('places a sibling known only by birth year among the others by that year', () => {
+    const layout = layoutOf(
+      makeFixture(
+        [
+          'mum',
+          ['oldest', { birthDate: '1950-06-01' }],
+          ['middle', { birthYear: 1955 }],
+          ['youngest', { birthDate: '1960-01-01' }],
+          ['unknown', {}],
+        ],
+        ['oldest', 'middle', 'youngest', 'unknown'].map((id) => parentChild('mum', id)),
+      ),
+    );
+    const order = ['oldest', 'middle', 'youngest', 'unknown'].map((id) => card(layout, id).x);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
   it('chains several partners with the earlier partnerships on the left', () => {
     const layout = layoutOf(baker);
     const [simon, diana, victor] = ['simon', 'diana', 'victor'].map((id) => card(layout, id)) as [

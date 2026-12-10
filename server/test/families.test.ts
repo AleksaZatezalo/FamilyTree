@@ -60,6 +60,19 @@ describe('POST /api/families', () => {
     expect(founderOf(family)).toMatchObject({ isLiving: false, deathDate: '1999-01-01' });
   });
 
+  it('stores the years of a founding member when the full dates are unknown', async () => {
+    const family = await createFamily({
+      foundingMember: { firstName: 'Old', birthYear: 1901, deathYear: 1977 },
+    });
+    expect(founderOf(family)).toMatchObject({
+      birthDate: null,
+      birthYear: 1901,
+      deathDate: null,
+      deathYear: 1977,
+      isLiving: false,
+    });
+  });
+
   it.each([
     ['a missing name', { foundingMember: { firstName: 'A' } }, 'name'],
     ['a blank name', { name: '   ', foundingMember: { firstName: 'A' } }, 'name'],

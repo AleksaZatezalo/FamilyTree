@@ -84,9 +84,10 @@ Two primitives are stored; everything else is derived.
 | `firstName`                    | string, 1-100                                | Required.                                                                                |
 | `lastName`, `maidenName`       | string ≤ 100, nullable                       |                                                                                          |
 | `gender`                       | `MALE` \| `FEMALE` \| `OTHER` \| `UNKNOWN`   | Default `UNKNOWN`.                                                                       |
-| `birthDate`, `deathDate`       | `YYYY-MM-DD`, nullable                       | A death date cannot be before the birth date.                                            |
+| `birthDate`, `deathDate`       | `YYYY-MM-DD`, nullable                       | A death cannot be before the birth.                                                      |
+| `birthYear`, `deathYear`       | integer 1000-9999, nullable                  | For when only the year is known. A birth or death is recorded either as a date or as a year, never both: sending both is rejected, and setting one replaces the other. |
 | `birthPlace`, `deathPlace`     | string ≤ 200, nullable                       |                                                                                          |
-| `isLiving`                     | boolean                                      | Default `true`, or `false` when a death date is given. A death date and `isLiving: true` together are rejected. |
+| `isLiving`                     | boolean                                      | Default `true`, or `false` when a death date or year is given. A death date or year and `isLiving: true` together are rejected. |
 | `notes`                        | string ≤ 5000, nullable                      |                                                                                          |
 | `isFounder`                    | boolean                                      | Read-only. The member created together with the family.                                  |
 | `isPlaceholder`                | boolean                                      | Read-only. `true` for the "Unknown" parent created for siblings; editing it clears the flag. |
@@ -168,8 +169,10 @@ POST /api/families
       "maidenName": null,
       "gender": "MALE",
       "birthDate": "1950-03-12",
+      "birthYear": null,
       "birthPlace": "Zagreb",
       "deathDate": null,
+      "deathYear": null,
       "deathPlace": null,
       "isLiving": true,
       "notes": null,
@@ -269,7 +272,9 @@ Without `q` the result is ordered by generation, then name. Each item is a membe
 { "lastName": "Horvat", "deathDate": "2020-01-02", "notes": null }
 ```
 
-Adding a `deathDate` marks the member as no longer living. Editing a placeholder ("Unknown") parent turns it into a regular member.
+Adding a `deathDate` or `deathYear` marks the member as no longer living. Editing a placeholder ("Unknown") parent turns it into a regular member.
+
+When only the year is known, send `{ "birthYear": 1950 }`. That replaces a stored `birthDate`, and sending a `birthDate` replaces a stored `birthYear`.
 
 **Delete a member.** Their relationships are removed with them. Placeholder parents that no longer connect anybody are cleaned up. Other members are never deleted, and deleting the founder is allowed.
 

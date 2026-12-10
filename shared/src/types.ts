@@ -9,8 +9,10 @@ export interface Member {
   maidenName: string | null;
   gender: Gender;
   birthDate: string | null;
+  birthYear: number | null;
   birthPlace: string | null;
   deathDate: string | null;
+  deathYear: number | null;
   deathPlace: string | null;
   isLiving: boolean;
   notes: string | null;

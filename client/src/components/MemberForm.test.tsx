@@ -53,12 +53,139 @@ describe('MemberForm', () => {
       maidenName: null,
       gender: 'UNKNOWN',
       birthDate: '1950-03-12',
+      birthYear: null,
       birthPlace: null,
       isLiving: true,
       deathDate: null,
+      deathYear: null,
       deathPlace: null,
       notes: null,
     });
+  });
+
+  it('asks for a date and swaps it for a year while "Birth year only" is ticked', async () => {
+    const user = userEvent.setup();
+    render(<MemberForm onSubmit={vi.fn()} />);
+
+    expect(screen.getByLabelText('Birth date')).toHaveAttribute('type', 'date');
+    expect(screen.queryByLabelText('Birth year')).not.toBeInTheDocument();
+    const yearOnly = screen.getByLabelText('Birth year only');
+    expect(yearOnly).not.toBeChecked();
+
+    await user.click(yearOnly);
+    expect(yearOnly).toBeChecked();
+    expect(screen.getByLabelText('Birth year')).toHaveAttribute('placeholder', 'YYYY');
+    expect(screen.queryByLabelText('Birth date')).not.toBeInTheDocument();
+
+    await user.click(yearOnly);
+    expect(screen.getByLabelText('Birth date')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Birth year')).not.toBeInTheDocument();
+  });
+
+  it('sends only the year when the birth year is all that is known', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<MemberForm onSubmit={onSubmit} />);
+
+    await user.type(screen.getByLabelText('First name'), 'Ann');
+    await user.click(screen.getByLabelText('Birth year only'));
+    await user.type(screen.getByLabelText('Birth year'), '1950');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(onSubmit.mock.lastCall?.[0]).toMatchObject({ birthDate: null, birthYear: 1950 });
+  });
+
+  it('keeps the year of a typed date and what was typed when switching back and forth', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<MemberForm onSubmit={onSubmit} />);
+    await user.type(screen.getByLabelText('First name'), 'Ann');
+    await user.type(screen.getByLabelText('Birth date'), '1950-03-12');
+
+    await user.click(screen.getByLabelText('Birth year only'));
+    expect(screen.getByLabelText('Birth year')).toHaveValue('1950');
+    await user.clear(screen.getByLabelText('Birth year'));
+    await user.type(screen.getByLabelText('Birth year'), '1949');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit.mock.lastCall?.[0]).toMatchObject({ birthDate: null, birthYear: 1949 });
+
+    await user.click(screen.getByLabelText('Birth year only'));
+    expect(screen.getByLabelText('Birth date')).toHaveValue('1950-03-12');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit.mock.lastCall?.[0]).toMatchObject({ birthDate: '1950-03-12', birthYear: null });
+  });
+
+  it('records only the death year of a deceased person and drops it for a living one', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<MemberForm onSubmit={onSubmit} />);
+
+    await user.type(screen.getByLabelText('First name'), 'Bob');
+    await user.click(screen.getByLabelText('Living'));
+    await user.click(screen.getByLabelText('Death year only'));
+    await user.type(screen.getByLabelText('Death year'), '1980');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit.mock.lastCall?.[0]).toMatchObject({
+      isLiving: false,
+      deathDate: null,
+      deathYear: 1980,
+    });
+
+    await user.click(screen.getByLabelText('Living'));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit.mock.lastCall?.[0]).toMatchObject({
+      isLiving: true,
+      deathDate: null,
+      deathYear: null,
+    });
+  });
+
+  it('rejects a death year before the birth year', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<MemberForm onSubmit={onSubmit} />);
+
+    await user.type(screen.getByLabelText('First name'), 'Cy');
+    await user.click(screen.getByLabelText('Birth year only'));
+    await user.type(screen.getByLabelText('Birth year'), '1990');
+    await user.click(screen.getByLabelText('Living'));
+    await user.click(screen.getByLabelText('Death year only'));
+    await user.type(screen.getByLabelText('Death year'), '1980');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText('Death year cannot be before birth year')).toBeInTheDocument();
+    expect(screen.getByLabelText('Death year')).toHaveFocus();
+  });
+
+  it('rejects a year that is not four digits instead of ignoring it', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<MemberForm onSubmit={onSubmit} />);
+
+    await user.type(screen.getByLabelText('First name'), 'Di');
+    await user.click(screen.getByLabelText('Birth year only'));
+    await user.type(screen.getByLabelText('Birth year'), '19a5');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText('Enter a year between 1000 and 9999')).toBeInTheDocument();
+    expect(screen.getByLabelText('Birth year')).toHaveFocus();
+  });
+
+  it('opens a member known by years only with the years shown', () => {
+    const member = makeMember({
+      id: 'm1',
+      firstName: 'Eva',
+      birthYear: 1923,
+      isLiving: false,
+      deathYear: 1999,
+    });
+    render(<MemberForm initial={member} onSubmit={vi.fn()} />);
+    expect(screen.getByLabelText('Birth year only')).toBeChecked();
+    expect(screen.getByLabelText('Birth year')).toHaveValue('1923');
+    expect(screen.getByLabelText('Death year only')).toBeChecked();
+    expect(screen.getByLabelText('Death year')).toHaveValue('1999');
   });
 
   it('keeps the death details of a deceased person and drops them for a living one', async () => {

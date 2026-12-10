@@ -27,7 +27,7 @@ import {
   withGenerations,
 } from './familyData';
 import type { FamilyData } from './familyData';
-import { memberCreateData, memberUpdateData } from './memberData';
+import { memberCreateData, memberUpdateData, normalizeLifeEvents } from './memberData';
 import { toDateString, toMember, toRelationship } from './mappers';
 
 interface RelationPlan {
@@ -207,7 +207,12 @@ export function createMemberService(db: Db) {
       });
     },
 
-    async update(familyId: string, memberId: string, input: UpdateMemberInput): Promise<Member> {
+    async update(
+      familyId: string,
+      memberId: string,
+      requested: UpdateMemberInput,
+    ): Promise<Member> {
+      const input = normalizeLifeEvents(requested);
       return db.$transaction(async (tx) => {
         const existing = await tx.member.findFirst({ where: { id: memberId, familyId } });
         if (!existing) throw notFound('Member');
@@ -215,9 +220,12 @@ export function createMemberService(db: Db) {
         const merged = {
           birthDate:
             input.birthDate !== undefined ? input.birthDate : toDateString(existing.birthDate),
+          birthYear: input.birthYear !== undefined ? input.birthYear : existing.birthYear,
           deathDate:
             input.deathDate !== undefined ? input.deathDate : toDateString(existing.deathDate),
-          isLiving: input.isLiving ?? (input.deathDate ? false : existing.isLiving),
+          deathYear: input.deathYear !== undefined ? input.deathYear : existing.deathYear,
+          isLiving:
+            input.isLiving ?? (input.deathDate || input.deathYear ? false : existing.isLiving),
         };
         const problem = checkMemberConsistency(merged);
         if (problem) throw badRequest(problem.message);

@@ -10,6 +10,68 @@ interface MemberFieldsProps {
   disabled?: boolean;
 }
 
+interface DateOrYearFieldProps {
+  /** "Birth" or "Death". */
+  event: string;
+  date: string;
+  year: string;
+  yearOnly: boolean;
+  dateError?: string | undefined;
+  yearError?: string | undefined;
+  disabled?: boolean | undefined;
+  onDateChange: (value: string) => void;
+  onYearChange: (value: string) => void;
+  onYearOnlyChange: (yearOnly: boolean) => void;
+}
+
+/** A full date, or just a year for people whose exact date is not known. */
+function DateOrYearField({
+  event,
+  date,
+  year,
+  yearOnly,
+  dateError,
+  yearError,
+  disabled,
+  onDateChange,
+  onYearChange,
+  onYearOnlyChange,
+}: DateOrYearFieldProps) {
+  return (
+    <div>
+      {yearOnly ? (
+        <TextField
+          label={`${event} year`}
+          inputMode="numeric"
+          maxLength={4}
+          placeholder="YYYY"
+          autoComplete="off"
+          value={year}
+          error={yearError}
+          disabled={disabled}
+          onChange={(change) => onYearChange(change.target.value)}
+        />
+      ) : (
+        <TextField
+          label={`${event} date`}
+          type="date"
+          value={date}
+          error={dateError}
+          disabled={disabled}
+          onChange={(change) => onDateChange(change.target.value)}
+        />
+      )}
+      <CheckboxField
+        label={`${event} year only`}
+        wrapperClassName="mt-1.5"
+        checked={yearOnly}
+        disabled={disabled}
+        onChange={(change) => onYearOnlyChange(change.target.checked)}
+      />
+    </div>
+  );
+}
+
 export function MemberFields({ form, variant = 'full', disabled }: MemberFieldsProps) {
   const { values, errors, update } = form;
   const full = variant === 'full';
@@ -63,13 +125,25 @@ export function MemberFields({ form, variant = 'full', disabled }: MemberFieldsP
           </option>
         ))}
       </SelectField>
-      <TextField
-        label="Birth date"
-        type="date"
-        value={values.birthDate}
-        error={errors.birthDate}
+      <DateOrYearField
+        event="Birth"
+        date={values.birthDate}
+        year={values.birthYear}
+        yearOnly={values.birthYearOnly}
+        dateError={errors.birthDate}
+        yearError={errors.birthYear}
         disabled={disabled}
-        onChange={(event) => update({ birthDate: event.target.value })}
+        onDateChange={(birthDate) => update({ birthDate })}
+        onYearChange={(birthYear) => update({ birthYear })}
+        onYearOnlyChange={(birthYearOnly) =>
+          update({
+            birthYearOnly,
+            // Keep the year of a date that was already entered.
+            ...(birthYearOnly && !values.birthYear && values.birthDate
+              ? { birthYear: values.birthDate.slice(0, 4) }
+              : {}),
+          })
+        }
       />
       {full && (
         <TextField
@@ -91,13 +165,24 @@ export function MemberFields({ form, variant = 'full', disabled }: MemberFieldsP
       />
       {!values.isLiving && (
         <>
-          <TextField
-            label="Death date"
-            type="date"
-            value={values.deathDate}
-            error={errors.deathDate}
+          <DateOrYearField
+            event="Death"
+            date={values.deathDate}
+            year={values.deathYear}
+            yearOnly={values.deathYearOnly}
+            dateError={errors.deathDate}
+            yearError={errors.deathYear}
             disabled={disabled}
-            onChange={(event) => update({ deathDate: event.target.value })}
+            onDateChange={(deathDate) => update({ deathDate })}
+            onYearChange={(deathYear) => update({ deathYear })}
+            onYearOnlyChange={(deathYearOnly) =>
+              update({
+                deathYearOnly,
+                ...(deathYearOnly && !values.deathYear && values.deathDate
+                  ? { deathYear: values.deathDate.slice(0, 4) }
+                  : {}),
+              })
+            }
           />
           <TextField
             label="Death place"

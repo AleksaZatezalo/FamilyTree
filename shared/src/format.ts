@@ -7,10 +7,12 @@ export function displayName(member: Pick<Member, 'firstName' | 'lastName'>): str
 
 /** "1950 – 2020", "b. 1950", "d. 2020" or an empty string when no years are known. */
 export function lifespanLabel(
-  member: Pick<Member, 'birthDate' | 'deathDate' | 'isLiving'>,
+  member: Pick<Member, 'birthDate' | 'birthYear' | 'deathDate' | 'deathYear' | 'isLiving'>,
 ): string {
-  const birthYear = member.birthDate?.slice(0, 4);
-  const deathYear = member.deathDate?.slice(0, 4);
+  const birthYear =
+    member.birthDate?.slice(0, 4) || (member.birthYear ? String(member.birthYear) : undefined);
+  const deathYear =
+    member.deathDate?.slice(0, 4) || (member.deathYear ? String(member.deathYear) : undefined);
   if (birthYear && deathYear) return `${birthYear} – ${deathYear}`;
   if (birthYear) return member.isLiving ? `b. ${birthYear}` : `${birthYear} – ?`;
   if (deathYear) return `d. ${deathYear}`;

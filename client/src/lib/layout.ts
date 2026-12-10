@@ -77,9 +77,14 @@ interface Unit {
 
 const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
+/** Birth order: a bare year counts as the start of that year, an unknown birth comes last. */
+const birthKey = (member: FamilyMember) =>
+  member.birthDate ??
+  (member.birthYear ? `${String(member.birthYear).padStart(4, '0')}-01-01` : '9999-99-99');
+
 function compareMembers(a: FamilyMember, b: FamilyMember): number {
   return (
-    compareText(a.birthDate ?? '9999-99-99', b.birthDate ?? '9999-99-99') ||
+    compareText(birthKey(a), birthKey(b)) ||
     compareText(a.firstName.toLowerCase(), b.firstName.toLowerCase()) ||
     compareText((a.lastName ?? '').toLowerCase(), (b.lastName ?? '').toLowerCase()) ||
     compareText(a.id, b.id)

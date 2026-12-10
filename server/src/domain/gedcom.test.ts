@@ -11,8 +11,10 @@ const person = (overrides: Partial<Member>): Member => ({
   maidenName: null,
   gender: 'UNKNOWN',
   birthDate: null,
+  birthYear: null,
   birthPlace: null,
   deathDate: null,
+  deathYear: null,
   deathPlace: null,
   isLiving: true,
   notes: null,
@@ -233,5 +235,25 @@ describe('toGedcom', () => {
       appVersion: '1.0.0',
     });
     expect(again).toBe(output);
+  });
+});
+
+describe('toGedcom with years only', () => {
+  const eve = person({ firstName: 'Eve', birthYear: 1923, isLiving: false, deathYear: 1999 });
+  const kai = person({ firstName: 'Kai', birthYear: 1990, birthPlace: 'Graz' });
+  const text = toGedcom({
+    familyName: 'Years',
+    members: [eve, kai],
+    relationships: [],
+    exportedAt: new Date('2026-12-09T14:05:09Z'),
+    appVersion: '1.0.0',
+  }).replace(/\r\n/g, '\n');
+
+  it('writes a bare year as the date of the event', () => {
+    expect(text).toContain('1 BIRT\n2 DATE 1923\n1 DEAT\n2 DATE 1999\n');
+  });
+
+  it('keeps the place next to a year', () => {
+    expect(text).toContain('1 BIRT\n2 DATE 1990\n2 PLAC Graz\n');
   });
 });

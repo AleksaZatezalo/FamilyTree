@@ -95,6 +95,21 @@ describe('ProfilePanel', () => {
     expect(screen.getByRole('complementary', { name: 'Member profile' })).toBeInTheDocument();
   });
 
+  it('shows a birth year and a death year when no full dates are known', async () => {
+    const yearsOnly = {
+      ...john,
+      birthDate: null,
+      birthYear: 1950,
+      deathDate: null,
+      deathYear: 2020,
+    };
+    setup({ 'GET /families/f1/members/john': { ...profile, member: yearsOnly } });
+    expect(await screen.findByRole('heading', { name: 'John Doe' })).toBeInTheDocument();
+    expect(screen.getByText('1950 – 2020')).toBeInTheDocument();
+    expect(screen.getByText('1950 · Vienna')).toBeInTheDocument();
+    expect(screen.getByText('Deceased · 2020 · Graz')).toBeInTheDocument();
+  });
+
   it('groups the relatives with their relationship details', async () => {
     setup();
     await screen.findByRole('heading', { name: 'John Doe' });
@@ -157,8 +172,10 @@ describe('ProfilePanel', () => {
     expect(Object.keys(call!.body as object).sort()).toEqual([
       'birthDate',
       'birthPlace',
+      'birthYear',
       'deathDate',
       'deathPlace',
+      'deathYear',
       'firstName',
       'gender',
       'isLiving',

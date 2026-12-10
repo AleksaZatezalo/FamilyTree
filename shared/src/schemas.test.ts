@@ -37,6 +37,36 @@ describe('checkMemberConsistency', () => {
       checkMemberConsistency({ birthDate: '2000-01-01', deathDate: '1999-12-31' })?.field,
     ).toBe('deathDate');
   });
+
+  it('flags a death year on a living member and a death year before the birth year', () => {
+    expect(checkMemberConsistency({ deathYear: 2000, isLiving: true })?.field).toBe('isLiving');
+    expect(checkMemberConsistency({ birthYear: 2000, deathYear: 1999 })?.field).toBe('deathYear');
+  });
+
+  it('flags a full date together with a year for the same event', () => {
+    expect(checkMemberConsistency({ birthDate: '1950-01-01', birthYear: 1950 })?.field).toBe(
+      'birthYear',
+    );
+    expect(checkMemberConsistency({ deathDate: '2000-01-01', deathYear: 2000 })?.field).toBe(
+      'deathYear',
+    );
+  });
+
+  it('compares years when one side is only a year', () => {
+    expect(checkMemberConsistency({ birthYear: 2000, deathDate: '1999-12-31' })?.field).toBe(
+      'deathDate',
+    );
+    expect(checkMemberConsistency({ birthDate: '2000-01-01', deathYear: 1999 })?.field).toBe(
+      'deathYear',
+    );
+    for (const member of [
+      { birthYear: 1950, deathYear: 1950 },
+      { birthYear: 1950, deathDate: '1950-06-01' },
+      { birthDate: '1950-06-01', deathYear: 1950 },
+    ]) {
+      expect(checkMemberConsistency({ ...member, isLiving: false })).toBeNull();
+    }
+  });
 });
 
 describe('createMemberSchema', () => {
@@ -81,6 +111,19 @@ describe('createMemberSchema', () => {
       expect(issuePaths(createMemberSchema.safeParse({ firstName: 'A', birthDate }))).toEqual([
         'birthDate',
       ]);
+    }
+  });
+
+  it('accepts a birth or death year and only four-digit whole numbers', () => {
+    expect(createMemberSchema.parse({ firstName: 'A', birthYear: 1950, deathYear: null })).toEqual({
+      firstName: 'A',
+      birthYear: 1950,
+      deathYear: null,
+    });
+    for (const birthYear of [999, 10000, 1950.5, '1950', Number.NaN]) {
+      const result = createMemberSchema.safeParse({ firstName: 'A', birthYear });
+      expect(issuePaths(result)).toEqual(['birthYear']);
+      expect(result.error?.issues[0]?.message).toBe('Enter a year between 1000 and 9999');
     }
   });
 

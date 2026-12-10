@@ -17,6 +17,15 @@ export function formatDate(value: string | null | undefined): string {
   return Number.isNaN(date.getTime()) ? value : formatter.format(date);
 }
 
+/** A full date ("12 Mar 1950") or, when only the year is known, the year ("1950"). */
+export function formatDateOrYear(
+  date: string | null | undefined,
+  year: number | null | undefined,
+): string {
+  if (date) return formatDate(date);
+  return year ? String(year) : '';
+}
+
 /** "1999 – 2010", "since 1999", "until 2010" or an empty string. */
 export function formatYearRange(start: string | null, end: string | null): string {
   const from = start?.slice(0, 4);

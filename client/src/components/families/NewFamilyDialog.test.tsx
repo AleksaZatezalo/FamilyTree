@@ -63,12 +63,38 @@ describe('NewFamilyDialog', () => {
         maidenName: null,
         gender: 'FEMALE',
         birthDate: '1950-03-12',
+        birthYear: null,
         birthPlace: null,
         isLiving: true,
         deathDate: null,
+        deathYear: null,
         deathPlace: null,
         notes: null,
       },
+    });
+  });
+
+  it('sends a founder whose birth and death are only known as years', async () => {
+    const { user, api } = setup();
+    await user.type(screen.getByLabelText('Family name'), 'Old roots');
+    await user.type(screen.getByLabelText('First name'), 'Henry');
+    await user.click(screen.getByLabelText('Birth year only'));
+    await user.type(screen.getByLabelText('Birth year'), '1901');
+    await user.click(screen.getByLabelText('Living'));
+    await user.click(screen.getByLabelText('Death year only'));
+    await user.type(screen.getByLabelText('Death year'), '1977');
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+
+    await screen.findByText('Created The Bakers');
+    const body = api.callsTo('POST', '/families')[0]!.body as {
+      foundingMember: Record<string, unknown>;
+    };
+    expect(body.foundingMember).toMatchObject({
+      birthDate: null,
+      birthYear: 1901,
+      isLiving: false,
+      deathDate: null,
+      deathYear: 1977,
     });
   });
 

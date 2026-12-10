@@ -54,8 +54,10 @@ model Member {
   maidenName    String?   @map("maiden_name") @db.VarChar(100)
   gender        Gender    @default(UNKNOWN)
   birthDate     DateTime? @map("birth_date") @db.Date
+  birthYear     Int?      @map("birth_year")
   birthPlace    String?   @map("birth_place") @db.VarChar(200)
   deathDate     DateTime? @map("death_date") @db.Date
+  deathYear     Int?      @map("death_year")
   deathPlace    String?   @map("death_place") @db.VarChar(200)
   isLiving      Boolean   @default(true) @map("is_living")
   notes         String?   @db.VarChar(5000)

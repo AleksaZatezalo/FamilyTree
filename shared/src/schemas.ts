@@ -8,6 +8,17 @@ export const isoDateSchema = z.iso.date();
 
 const optionalDate = isoDateSchema.nullable().optional();
 
+const YEAR_MESSAGE = 'Enter a year between 1000 and 9999';
+
+/** A four-digit year, for people whose full date is not known. */
+const optionalYear = z
+  .number({ error: YEAR_MESSAGE })
+  .int(YEAR_MESSAGE)
+  .min(1000, YEAR_MESSAGE)
+  .max(9999, YEAR_MESSAGE)
+  .nullable()
+  .optional();
+
 /** Trimmed text; empty strings are stored as `null`. */
 const optionalText = (max: number) =>
   z
@@ -19,19 +30,50 @@ const optionalText = (max: number) =>
     .optional();
 
 /**
+ * Birth and death are each recorded as a full date or, when that is all that is known, as a year.
+ */
+export interface LifeEvents {
+  birthDate?: string | null;
+  birthYear?: number | null;
+  deathDate?: string | null;
+  deathYear?: number | null;
+  isLiving?: boolean;
+}
+
+const yearOf = (date: string | null | undefined, year: number | null | undefined) =>
+  date ? Number(date.slice(0, 4)) : (year ?? null);
+
+/**
  * Returns a human-readable problem with the combination of life-event fields, or `null` when they
  * are consistent. Used on create (inside the schema) and on update (after merging with stored data).
  */
-export function checkMemberConsistency(member: {
-  birthDate?: string | null;
-  deathDate?: string | null;
-  isLiving?: boolean;
-}): { field: 'deathDate' | 'isLiving'; message: string } | null {
-  if (member.deathDate && member.isLiving === true) {
-    return { field: 'isLiving', message: 'A member with a death date cannot be marked as living' };
+export function checkMemberConsistency(
+  member: LifeEvents,
+): { field: 'birthYear' | 'deathDate' | 'deathYear' | 'isLiving'; message: string } | null {
+  if (member.birthDate && member.birthYear != null) {
+    return { field: 'birthYear', message: 'Give either a birth date or a birth year, not both' };
   }
-  if (member.birthDate && member.deathDate && member.deathDate < member.birthDate) {
-    return { field: 'deathDate', message: 'Death date cannot be before birth date' };
+  if (member.deathDate && member.deathYear != null) {
+    return { field: 'deathYear', message: 'Give either a death date or a death year, not both' };
+  }
+  if ((member.deathDate || member.deathYear != null) && member.isLiving === true) {
+    return {
+      field: 'isLiving',
+      message: 'A member with a death date or year cannot be marked as living',
+    };
+  }
+  if (member.birthDate && member.deathDate) {
+    return member.deathDate < member.birthDate
+      ? { field: 'deathDate', message: 'Death date cannot be before birth date' }
+      : null;
+  }
+  const born = yearOf(member.birthDate, member.birthYear);
+  const died = yearOf(member.deathDate, member.deathYear);
+  if (born !== null && died !== null && died < born) {
+    return {
+      field: member.deathDate ? 'deathDate' : 'deathYear',
+      message: 'Death year cannot be before birth year',
+    };
   }
   return null;
 }
@@ -42,17 +84,16 @@ const memberShape = {
   maidenName: optionalText(100),
   gender: z.enum(GENDERS).optional(),
   birthDate: optionalDate,
+  birthYear: optionalYear,
   birthPlace: optionalText(200),
   deathDate: optionalDate,
+  deathYear: optionalYear,
   deathPlace: optionalText(200),
   isLiving: z.boolean().optional(),
   notes: optionalText(5000),
 };
 
-function refineMemberConsistency(
-  member: { birthDate?: string | null; deathDate?: string | null; isLiving?: boolean },
-  ctx: z.core.$RefinementCtx,
-) {
+function refineMemberConsistency(member: LifeEvents, ctx: z.core.$RefinementCtx) {
   const problem = checkMemberConsistency(member);
   if (problem) {
     ctx.addIssue({ code: 'custom', message: problem.message, path: [problem.field] });

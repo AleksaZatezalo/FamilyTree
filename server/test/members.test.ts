@@ -41,6 +41,41 @@ describe('POST /api/families/:id/members', () => {
       expect(result.placeholderMembers).toEqual([]);
     });
 
+    it('stores a birth year and a death year when only the years are known', async () => {
+      const family = await createFamily();
+      const result = parseWith(
+        addMemberResultSchema,
+        await addMember(family.id, { firstName: 'Eva', birthYear: 1923, deathYear: 1999 }),
+      );
+      expect(result.member).toMatchObject({
+        birthDate: null,
+        birthYear: 1923,
+        deathDate: null,
+        deathYear: 1999,
+        isLiving: false,
+      });
+      const stored = (await getFamily(family.id)).members.find(
+        (member) => member.id === result.member.id,
+      );
+      expect(stored).toMatchObject({ birthYear: 1923, deathYear: 1999, isLiving: false });
+    });
+
+    it('rejects a date together with a year, years that are not four digits and a death year before the birth year', async () => {
+      const family = await createFamily();
+      for (const body of [
+        { firstName: 'A', birthDate: '1950-03-12', birthYear: 1950 },
+        { firstName: 'A', deathDate: '1950-03-12', deathYear: 1950 },
+        { firstName: 'A', birthYear: 999 },
+        { firstName: 'A', birthYear: 10000 },
+        { firstName: 'A', birthYear: 1950.5 },
+        { firstName: 'A', birthYear: '1950' },
+        { firstName: 'A', birthYear: 1990, deathYear: 1980 },
+        { firstName: 'A', isLiving: true, deathYear: 1980 },
+      ]) {
+        await api().post(`/api/families/${family.id}/members`).send(body).expect(400);
+      }
+    });
+
     it('answers 404 for an unknown family and 400 for invalid data', async () => {
       await api()
         .post(`/api/families/${randomUUID()}/members`)
@@ -427,6 +462,16 @@ describe('GET /api/families/:id/members (search)', () => {
     expect(names(await search(family.id, { q: 'garcia' }))).toEqual(['Ana', 'José']);
   });
 
+  it('finds members by a year that is all that is known about them', async () => {
+    const family = await createFamily({
+      foundingMember: { firstName: 'Old', birthYear: 1871, deathYear: 1944 },
+    });
+    await addMember(family.id, { firstName: 'Young', birthYear: 1990 });
+    expect(names(await search(family.id, { q: '1871' }))).toEqual(['Old']);
+    expect(names(await search(family.id, { q: '1944' }))).toEqual(['Old']);
+    expect(names(await search(family.id, { q: '1990' }))).toEqual(['Young']);
+  });
+
   it('filters by generation (repeated or comma separated), gender and living status', async () => {
     const family = await seed();
     expect(names(await search(family.id, { generation: '2,3' }))).toEqual(['Ana', 'Lena']);
@@ -597,6 +642,59 @@ describe('PUT /api/families/:id/members/:memberId', () => {
     await update(family.id, id, { deathDate: null, isLiving: true }).expect(200);
   });
 
+  it('saves a birth year and a death year and marks the member deceased', async () => {
+    const family = await createFamily();
+    const id = founderOf(family).id;
+    const response = await update(family.id, id, { birthYear: 1950, deathYear: 2020 }).expect(200);
+    expect(parseWith(memberSchema, response.body)).toMatchObject({
+      birthDate: null,
+      birthYear: 1950,
+      deathDate: null,
+      deathYear: 2020,
+      isLiving: false,
+    });
+    expect(founderOf(await getFamily(family.id))).toMatchObject({
+      birthYear: 1950,
+      deathYear: 2020,
+      isLiving: false,
+    });
+  });
+
+  it('lets a year replace a full date and a full date replace a year', async () => {
+    const family = await createFamily({
+      foundingMember: { firstName: 'A', birthDate: '1950-03-12' },
+    });
+    const id = founderOf(family).id;
+    const asYear = await update(family.id, id, { birthYear: 1951 }).expect(200);
+    expect(asYear.body).toMatchObject({ birthDate: null, birthYear: 1951 });
+    const asDate = await update(family.id, id, { birthDate: '1952-02-02' }).expect(200);
+    expect(asDate.body).toMatchObject({ birthDate: '1952-02-02', birthYear: null });
+    const cleared = await update(family.id, id, { birthDate: null, birthYear: null }).expect(200);
+    expect(cleared.body).toMatchObject({ birthDate: null, birthYear: null });
+  });
+
+  it('rejects a date and a year for the same event in one request', async () => {
+    const family = await createFamily();
+    const id = founderOf(family).id;
+    await update(family.id, id, { birthDate: '1950-03-12', birthYear: 1950 }).expect(400);
+    await update(family.id, id, { deathDate: '2000-03-12', deathYear: 2000 }).expect(400);
+  });
+
+  it('rejects contradictory years, also when one side is a full date', async () => {
+    const family = await createFamily({
+      foundingMember: { firstName: 'Old', birthYear: 1900, deathYear: 1980 },
+    });
+    const id = founderOf(family).id;
+    await update(family.id, id, { isLiving: true }).expect(400);
+    await update(family.id, id, { birthYear: 1990 }).expect(400);
+    await update(family.id, id, { deathYear: 1890 }).expect(400);
+    await update(family.id, id, { deathDate: '1890-05-05' }).expect(400);
+    await update(family.id, id, { birthDate: '1990-01-01' }).expect(400);
+    // The same year is fine, whatever the precision, and so is clearing the death.
+    await update(family.id, id, { deathDate: '1900-06-01' }).expect(200);
+    await update(family.id, id, { deathDate: null, deathYear: null, isLiving: true }).expect(200);
+  });
+
   it('rejects empty updates and fields that must not be changed', async () => {
     const family = await createFamily();
     const id = founderOf(family).id;
@@ -701,5 +799,32 @@ describe('database constraints', () => {
         },
       }),
     ).rejects.toThrow();
+  });
+
+  it('refuse a date together with a year, a living member with a death year and a death year before the birth, whatever the precision', async () => {
+    const family = await createFamily();
+    const data = { familyId: family.id, firstName: 'X' };
+    const { db } = testContext();
+    const dead = { isLiving: false };
+    for (const extra of [
+      { birthDate: new Date('1950-01-01'), birthYear: 1950 },
+      { ...dead, deathDate: new Date('2000-01-01'), deathYear: 2000 },
+      { isLiving: true, deathYear: 2000 },
+      { ...dead, birthYear: 2000, deathYear: 1999 },
+      { ...dead, birthYear: 2000, deathDate: new Date('1999-12-31') },
+      { ...dead, birthDate: new Date('2000-01-01'), deathYear: 1999 },
+      { birthYear: 999 },
+      { ...dead, deathYear: 10000 },
+    ]) {
+      await expect(db.member.create({ data: { ...data, ...extra } })).rejects.toThrow();
+    }
+    // The same year, in any mix of precisions, is allowed.
+    for (const extra of [
+      { ...dead, birthYear: 1950, deathYear: 1950 },
+      { ...dead, birthYear: 1950, deathDate: new Date('1950-06-01') },
+      { ...dead, birthDate: new Date('1950-06-01'), deathYear: 1950 },
+    ]) {
+      await expect(db.member.create({ data: { ...data, ...extra } })).resolves.toBeTruthy();
+    }
   });
 });

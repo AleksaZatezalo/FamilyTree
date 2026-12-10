@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { bakerFamily } from '../../test/builders';
+import { bakerFamily, makeFixture } from '../../test/builders';
 import { layoutTree } from '../../lib/layout';
 import { TreeCanvas, type TreeCanvasProps } from './TreeCanvas';
 
@@ -38,6 +38,24 @@ describe('TreeCanvas', () => {
     expect(screen.getAllByRole('button', { name: /^Add relative to / })).toHaveLength(21);
     expect(screen.getByText('Unknown')).toBeInTheDocument();
     expect(screen.getByText('?')).toBeInTheDocument();
+  });
+
+  it('shows the years on the card when no full dates are known', async () => {
+    const { members, relationships } = makeFixture(
+      [
+        ['ada', { firstName: 'Ada', birthYear: 1850, isLiving: false, deathYear: 1920 }],
+        ['ben', { firstName: 'Ben', birthYear: 1990 }],
+        ['cyd', { firstName: 'Cyd', isLiving: false, deathYear: 1980 }],
+      ],
+      [],
+    );
+    renderCanvas({
+      layout: layoutTree(members, relationships),
+      members: new Map(members.map((member) => [member.id, member])),
+    });
+    expect(await screen.findByRole('button', { name: /^Ada 1850 – 1920/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Ben b\. 1990/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Cyd d\. 1980/ })).toBeInTheDocument();
   });
 
   it('selects a member when its card is clicked or activated with the keyboard', async () => {

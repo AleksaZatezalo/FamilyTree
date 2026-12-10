@@ -8,9 +8,15 @@ export interface MemberFormValues {
   maidenName: string;
   gender: Gender;
   birthDate: string;
+  birthYear: string;
+  /** Only the year of birth is known: `birthYear` is sent and `birthDate` is not. */
+  birthYearOnly: boolean;
   birthPlace: string;
   isLiving: boolean;
   deathDate: string;
+  deathYear: string;
+  /** Only the year of death is known: `deathYear` is sent and `deathDate` is not. */
+  deathYearOnly: boolean;
   deathPlace: string;
   notes: string;
 }
@@ -24,9 +30,13 @@ export const EMPTY_MEMBER_FORM: MemberFormValues = {
   maidenName: '',
   gender: 'UNKNOWN',
   birthDate: '',
+  birthYear: '',
+  birthYearOnly: false,
   birthPlace: '',
   isLiving: true,
   deathDate: '',
+  deathYear: '',
+  deathYearOnly: false,
   deathPlace: '',
   notes: '',
 };
@@ -43,9 +53,13 @@ export function memberToFormValues(member: Member): MemberFormValues {
     maidenName: member.maidenName ?? '',
     gender: member.gender,
     birthDate: member.birthDate ?? '',
+    birthYear: member.birthYear == null ? '' : String(member.birthYear),
+    birthYearOnly: !member.birthDate && member.birthYear != null,
     birthPlace: member.birthPlace ?? '',
     isLiving: member.isLiving,
     deathDate: member.deathDate ?? '',
+    deathYear: member.deathYear == null ? '' : String(member.deathYear),
+    deathYearOnly: !member.deathDate && member.deathYear != null,
     deathPlace: member.deathPlace ?? '',
     notes: member.notes ?? '',
   };
@@ -53,17 +67,29 @@ export function memberToFormValues(member: Member): MemberFormValues {
 
 const orNull = (value: string) => (value.trim() === '' ? null : value.trim());
 
-/** What is sent to the API: trimmed text, empty strings as null, no death details for the living. */
+/** Digits only; anything else becomes NaN so that validation reports it instead of dropping it. */
+const yearOrNull = (value: string) => {
+  const text = value.trim();
+  if (text === '') return null;
+  return /^\d+$/.test(text) ? Number(text) : Number.NaN;
+};
+
+/**
+ * What is sent to the API: trimmed text, empty strings as null, no death details for the living.
+ * A birth or death is sent either as a full date or as a year, never both.
+ */
 export function toMemberPayload(values: MemberFormValues) {
   return {
     firstName: values.firstName.trim(),
     lastName: orNull(values.lastName),
     maidenName: orNull(values.maidenName),
     gender: values.gender,
-    birthDate: orNull(values.birthDate),
+    birthDate: values.birthYearOnly ? null : orNull(values.birthDate),
+    birthYear: values.birthYearOnly ? yearOrNull(values.birthYear) : null,
     birthPlace: orNull(values.birthPlace),
     isLiving: values.isLiving,
-    deathDate: values.isLiving ? null : orNull(values.deathDate),
+    deathDate: values.isLiving || values.deathYearOnly ? null : orNull(values.deathDate),
+    deathYear: values.isLiving || !values.deathYearOnly ? null : yearOrNull(values.deathYear),
     deathPlace: values.isLiving ? null : orNull(values.deathPlace),
     notes: orNull(values.notes),
   };

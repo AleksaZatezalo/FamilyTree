@@ -13,12 +13,64 @@ describe('displayName', () => {
 
 describe('lifespanLabel', () => {
   it.each([
-    [{ birthDate: '1950-03-12', deathDate: '2020-01-02', isLiving: false }, '1950 – 2020'],
-    [{ birthDate: '1990-05-01', deathDate: null, isLiving: true }, 'b. 1990'],
-    [{ birthDate: '1900-05-01', deathDate: null, isLiving: false }, '1900 – ?'],
-    [{ birthDate: null, deathDate: '1980-01-01', isLiving: false }, 'd. 1980'],
-    [{ birthDate: null, deathDate: null, isLiving: true }, ''],
-    [{ birthDate: null, deathDate: null, isLiving: false }, ''],
+    [
+      {
+        birthDate: '1950-03-12',
+        birthYear: null,
+        deathDate: '2020-01-02',
+        deathYear: null,
+        isLiving: false,
+      },
+      '1950 – 2020',
+    ],
+    [
+      {
+        birthDate: '1990-05-01',
+        birthYear: null,
+        deathDate: null,
+        deathYear: null,
+        isLiving: true,
+      },
+      'b. 1990',
+    ],
+    [
+      {
+        birthDate: '1900-05-01',
+        birthYear: null,
+        deathDate: null,
+        deathYear: null,
+        isLiving: false,
+      },
+      '1900 – ?',
+    ],
+    [
+      {
+        birthDate: null,
+        birthYear: null,
+        deathDate: '1980-01-01',
+        deathYear: null,
+        isLiving: false,
+      },
+      'd. 1980',
+    ],
+    [{ birthDate: null, birthYear: null, deathDate: null, deathYear: null, isLiving: true }, ''],
+    [{ birthDate: null, birthYear: null, deathDate: null, deathYear: null, isLiving: false }, ''],
+    [
+      { birthDate: null, birthYear: 1950, deathDate: null, deathYear: 2020, isLiving: false },
+      '1950 – 2020',
+    ],
+    [
+      { birthDate: null, birthYear: 1990, deathDate: null, deathYear: null, isLiving: true },
+      'b. 1990',
+    ],
+    [
+      { birthDate: null, birthYear: 1900, deathDate: null, deathYear: null, isLiving: false },
+      '1900 – ?',
+    ],
+    [
+      { birthDate: null, birthYear: null, deathDate: null, deathYear: 1980, isLiving: false },
+      'd. 1980',
+    ],
   ])('describes %j as "%s"', (member, expected) => {
     expect(lifespanLabel(member)).toBe(expected);
   });

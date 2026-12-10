@@ -159,6 +159,7 @@ The homepage also lets you rename a family (pencil icon) or delete it (trash ico
 
 A few things that help:
 
+- If you only know the year of a birth or death, tick **Birth year only** (or **Death year only**) under the date and type just the year. Untick it to go back to the date picker. The year appears on the member's card, in the profile, in search results and in exports.
 - The dialog also lets you switch to **Existing person** to link somebody who is already in the tree (for example two existing people who are partners). This is not offered for siblings; siblings share their parents, so link the existing person to a parent instead.
 - When you add a child, the other parent defaults to the person's partner.
 - Adding a sibling to someone with no parents on record creates an **Unknown** parent (drawn dashed) so that both stay connected. Edit it later to fill in who they are.
